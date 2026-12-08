@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Marathon Random Name Picker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 35%, #dcfce7 100%);
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .btn-arcade {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2);
+        }
+        .btn-arcade:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(15, 23, 42, 0.22);
+        }
+        .btn-arcade:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(15, 23, 42, 0.2);
+        }
+        .btn-arcade:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        textarea::-webkit-scrollbar {
+            width: 6px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            70% { transform: scale(1.04); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-slate-800">
+
+    <!-- TOP CONTROL BAR -->
+    <header class="flex-none bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-5 py-2.5 shadow-sm z-20">
+        <div class="max-w-full mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 flex items-center justify-center shadow-md text-xl">
+                    🏃
+                </div>
+                <div>
+                    <h1 class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-tight tracking-tight">
+                        Student Marathon Picker
+                    </h1>
+                    <p class="text-[11px] sm:text-xs font-medium text-slate-500 hidden sm:block">
+                        All students sprint together in one compact track field!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Race Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
+                <!-- Toggle Roster Drawer -->
+                <button id="toggleRosterBtn" type="button" class="btn-arcade bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 flex items-center gap-1.5 cursor-pointer" title="Edit Student List">
+                    <span>📋</span>
+                    <span class="hidden md:inline">Students</span>
+                    <span id="rosterCountBadge" class="bg-sky-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">20</span>
+                </button>
+
+                <!-- Duration Selector -->
+                <div class="flex items-center bg-slate-100 border border-slate-300 rounded-xl px-2 py-1.5 text-xs sm:text-sm">
+                    <span class="mr-1 text-slate-500 font-semibold hidden sm:inline">⏱️</span>
+                    <select id="durationSelect" class="bg-transparent font-bold text-slate-700 focus:outline-none cursor-pointer">
+                        <option value="10">10s Sprint</option>
+                        <option value="18" selected>18s Standard</option>
+                        <option value="30">30s Marathon</option>
+                        <option value="45">45s Epic</option>
+                    </select>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button id="soundToggleBtn" type="button" class="btn-arcade bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm px-2.5 py-2 rounded-xl border border-slate-300 cursor-pointer" title="Toggle Sound Effects">
+                    🔊
+                </button>
+
+                <!-- Reset Button -->
+                <button id="resetBtn" type="button" class="btn-arcade bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl border border-rose-300 cursor-pointer">
+                    ↺ Reset
+                </button>
+
+                <!-- Primary Start / Pause Button -->
+                <button id="startPauseBtn" type="button" class="btn-arcade bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base px-4 sm:px-6 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+                    <span id="startBtnIcon">🏁</span>
+                    <span id="startBtnText">START RACE</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN COMPACT WORKSPACE -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <!-- COLLAPSIBLE LEFT ROSTER SIDEBAR -->
+        <aside id="rosterSidebar" class="w-72 sm:w-80 bg-white/95 backdrop-blur-md border-r border-slate-200 flex flex-col p-3.5 shadow-lg z-10 transition-all duration-300 ease-in-out shrink-0">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-display font-bold text-base text-slate-800 flex items-center gap-1.5">
+                    <span>🎒</span> Student Roster
+                </h2>
+                <button id="closeSidebarBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg text-sm font-bold cursor-pointer" title="Collapse Panel">
+                    ✕
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-500 mb-2">
+                Enter one student name per line. All runners line up on the single track!
+            </p>
+
+            <!-- Quick Preset / Utility Pills -->
+            <div class="flex flex-wrap gap-1.5 mb-2.5">
+                <button id="shuffleNamesBtn" type="button" class="text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-300 transition cursor-pointer">
+                    🔀 Shuffle Lanes
+                </button>
+                <button id="sample20Btn" type="button" class="text-xs font-semibold bg-sky-100 hover:bg-sky-200 text-sky-800 px-2.5 py-1 rounded-lg border border-sky-300 transition cursor-pointer">
+                    20 Demo
+                </button>
+                <button id="sample40Btn" type="button" class="text-xs font-semibold bg-purple-100 hover:bg-purple-200 text-purple-800 px-2.5 py-1 rounded-lg border border-purple-300 transition cursor-pointer">
+                    40 Big Class
+                </button>
+                <button id="clearNamesBtn" type="button" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-300 transition cursor-pointer">
+                    Clear
+                </button>
+            </div>
+
+            <!-- Names Input Area -->
+            <textarea id="namesInput" rows="10" placeholder="Type student names here, one per line..." class="flex-1 w-full rounded-xl border-2 border-slate-200 focus:border-sky-400 focus:outline-none p-2.5 text-sm font-semibold text-slate-700 resize-none leading-relaxed bg-slate-50/70">Liam Carter
+Emma Watson
+Noah Cruz
+Olivia Reyes
+Ava Mendoza
+Sophia Lim
+Lucas Tan
+Mason Garcia
+Isabella Santos
+Ethan Morales
+Mia Fernandez
+Harper Dela Cruz
+Evelyn Navarro
+James Villanueva
+Benjamin Ramos
+Amelia Aquino
+Elijah Bautista
+Charlotte Torres
+William Flores
+Scarlett Gonzales</textarea>
+
+            <!-- Eliminated / Past Winners History -->
+            <div class="mt-3 pt-2.5 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">🏆 Past Winners</span>
+                    <button id="restoreWinnersBtn" type="button" class="text-[11px] font-semibold text-sky-600 hover:underline hidden cursor-pointer">
+                        Restore All
+                    </button>
+                </div>
+                <div id="winnersHistoryList" class="flex flex-wrap gap-1 max-h-16 overflow-y-auto text-xs text-slate-400 italic">
+                    No winners yet
+                </div>
+            </div>
+        </aside>
+
+        <!-- SINGLE COMPACT RACE FIELD CONTAINER -->
+        <section class="flex-1 flex flex-col relative overflow-hidden p-2 sm:p-3">
+            <!-- Top Floating Live Leaderboard Pill Bar -->
+            <div class="flex items-center justify-between gap-2 mb-1.5 px-2 py-1 bg-white/80 backdrop-blur-sm rounded-2xl border border-white shadow-sm z-10">
+                <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 truncate">
+                    <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="statusText" class="truncate">Ready! 20 runners lined up at the start</span>
+                </div>
+
+                <!-- Live Top 3 Leaders -->
+                <div id="liveLeadersBar" class="hidden sm:flex items-center gap-2 text-xs font-bold">
+                    <span class="text-slate-400 uppercase tracking-wider text-[10px]">Leaders:</span>
+                    <span id="leader1" class="bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full">🥇 —</span>
+                    <span id="leader2" class="bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded-full">🥈 —</span>
+                    <span id="leader3" class="bg-orange-100 text-orange-800 border border-orange-300 px-2 py-0.5 rounded-full">🥉 —</span>
+                </div>
+            </div>
+
+            <!-- Interactive Canvas Wrapper -->
+            <div id="canvasWrapper" class="flex-1 w-full h-full relative rounded-3xl overflow-hidden shadow-inner border-4 border-white/90 bg-emerald-600">
+                <canvas id="raceCanvas" class="block w-full h-full"></canvas>
+
+                <!-- Toast Notification Banner -->
+                <div id="toastBanner" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-lg z-20">
+                    Notification
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- WINNER CELEBRATION MODAL -->
+    <div id="winnerModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="animate-pop-in bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border-4 border-amber-300 relative overflow-hidden">
+            <div class="absolute -top-12 -left-12 w-32 h-32 bg-amber-200/40 rounded-full blur-xl pointer-events-none"></div>
+            <div class="absolute -bottom-12 -right-12 w-32 h-32 bg-sky-200/40 rounded-full blur-xl pointer-events-none"></div>
+
+            <!-- Animated Winning Student Character Showcase -->
+            <div class="relative mx-auto w-28 h-28 mb-2 rounded-full bg-gradient-to-b from-amber-100 to-amber-200/80 border-4 border-amber-300 shadow-inner flex items-center justify-center overflow-hidden">
+                <canvas id="winnerAvatarCanvas" width="112" height="112" class="w-full h-full"></canvas>
+            </div>
+
+            <p class="text-xs font-extrabold uppercase tracking-widest text-amber-600 mb-1">
+                🏆 Marathon Champion!
+            </p>
+            <h2 id="winnerNameDisplay" class="font-display text-3xl sm:text-4xl font-bold text-slate-900 my-2 px-3 py-2 bg-amber-50 rounded-2xl border-2 border-amber-200 break-words">
+                Student Name
+            </h2>
+
+            <!-- Top 3 Podium Summary -->
+            <div id="podiumSummary" class="flex justify-center gap-2 my-4 text-xs font-bold text-slate-600">
+                <span id="podium2" class="bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">🥈 —</span>
+                <span id="podium3" class="bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200">🥉 —</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 mt-5">
+                <button id="removeWinnerNextBtn" type="button" class="btn-arcade flex-1 bg-rose-500 hover:bg-rose-600 text-white font-display font-bold text-sm sm:text-base py-3 px-4 rounded-2xl cursor-pointer">
+                    🗑️ Remove Winner & Next
+                </button>
+                <button id="keepWinnerNextBtn" type="button" class="btn-arcade flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base py-3 px-4 rounded-2xl cursor-pointer">
+                    🔄 Keep & Race Again
+                </button>
+            </div>
+            <button id="closeModalOnlyBtn" type="button" class="mt-3 text-xs font-semibold text-slate-400 hover:text-slate-600 cursor-pointer">
+                Close & View Finish Line
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * STUDENT MARATHON RANDOM NAME PICKER
+         * Single-field compact human track-and-field race where all students sprint on one screen.
+         */
+
+        // --- 1. ATHLETE COLOR PALETTE (HIGH CONTRAST FOR CLASSROOM PROJECTORS) ---
+        const RUNNER_PALETTES = [
+            { jersey: "#EF4444", shorts: "#1E293B", skin: "#F1C27D", hair: "#1E293B", border: "#B91C1C", badgeBg: "#FEF2F2", badgeText: "#7F1D1D" },
+            { jersey: "#2563EB", shorts: "#0F172A", skin: "#C68642", hair: "#0F172A", border: "#1D4ED8", badgeBg: "#EFF6FF", badgeText: "#1E3A8A" },
+            { jersey: "#10B981", shorts: "#1E293B", skin: "#FFDBAC", hair: "#451A03", border: "#047857", badgeBg: "#ECFDF5", badgeText: "#064E3B" },
+            { jersey: "#F59E0B", shorts: "#1E293B", skin: "#8D5524", hair: "#090D16", border: "#B45309", badgeBg: "#FFFBEB", badgeText: "#78350F" },
+            { jersey: "#8B5CF6", shorts: "#0F172A", skin: "#E0AC69", hair: "#27272A", border: "#6D28D9", badgeBg: "#F5F3FF", badgeText: "#4C1D95" },
+            { jersey: "#EC4899", shorts: "#1E293B", skin: "#F1C27D", hair: "#78350F", border: "#BE185D", badgeBg: "#FDF2F8", badgeText: "#831843" },
+            { jersey: "#06B6D4", shorts: "#0F172A", skin: "#C68642", hair: "#18181B", border: "#0E7490", badgeBg: "#ECFEFF", badgeText: "#164E63" },
+            { jersey: "#F97316", shorts: "#1E293B", skin: "#FFDBAC", hair: "#92400E", border: "#C2410C", badgeBg: "#FFF7ED", badgeText: "#7C2D12" }
+        ];
+
+        const BOOST_LABELS = ["⚡ TURBO SPRINT!", "🔥 SECOND WIND!", "💨 ADRENALINE!", "🚀 FULL SPEED!"];
+        const SLOW_LABELS = ["💧 WATER BREAK", "👟 TYING LACES", "😮‍💨 CATCHING BREATH"];
+
+        // --- 2. WEB AUDIO SOUND SYNTHESIZER ---
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+            }
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === "suspended") {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    console.warn("AudioContext unavailable:", e);
+                }
+            }
+            playWhistle() {
+                if (!state.soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const gain = this.ctx.createGain();
+
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(2800, now);
+                osc.frequency.exponentialRampToValueAtTime(3200, now + 0.12);
+                osc.frequency.setValueAtTime(3100, now + 0.35);
+
+                lfo.frequency.value = 38;
+                lfoGain.gain.value = 180;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
+                gain.gain.setValueAtTime(0.14, now + 0.32);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                lfo.start(now);
+                osc.stop(now + 0.5);
+                lfo.stop(now + 0.5);
+            }
+            playFootstep() {
+                if (!state.soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "sine";
+                const baseFreq = 115 + Math.random() * 50;
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.045);
+                gain.gain.setValueAtTime(0.03, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            }
+            playSprintBoost() {
+                if (!state.soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            }
+            playFanfare() {
+                if (!state.soundEnabled || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.11;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                });
+            }
+        }
+        const sound = new SoundFX();
+
+        // --- 3. APPLICATION STATE ---
+        const state = {
+            status: "IDLE", // IDLE | RUNNING | PAUSED | FINISHED
+            racers: [],
+            pastWinners: [],
+            removedNamesBackup: [],
+            durationSec: 18,
+            elapsedSec: 0,
+            soundEnabled: true,
+            confetti: [],
+            dustPuffs: [],
+            lastFrameTime: 0,
+            stepSoundCooldown: 0,
+            canvasWidth: 0,
+            canvasHeight: 0
+        };
+
+        // --- 4. DOM REFERENCES ---
+        const canvas = document.getElementById("raceCanvas");
+        const ctx = canvas.getContext("2d");
+        const canvasWrapper = document.getElementById("canvasWrapper");
+        const namesInput = document.getElementById("namesInput");
+        const rosterCountBadge = document.getElementById("rosterCountBadge");
+        const durationSelect = document.getElementById("durationSelect");
+        const startPauseBtn = document.getElementById("startPauseBtn");
+        const startBtnIcon = document.getElementById("startBtnIcon");
+        const startBtnText = document.getElementById("startBtnText");
+        const resetBtn = document.getElementById("resetBtn");
+        const soundToggleBtn = document.getElementById("soundToggleBtn");
+        const toggleRosterBtn = document.getElementById("toggleRosterBtn");
+        const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+        const rosterSidebar = document.getElementById("rosterSidebar");
+        const statusDot = document.getElementById("statusDot");
+        const statusText = document.getElementById("statusText");
+        const leader1 = document.getElementById("leader1");
+        const leader2 = document.getElementById("leader2");
+        const leader3 = document.getElementById("leader3");
+        const winnerModal = document.getElementById("winnerModal");
+        const winnerAvatarCanvas = document.getElementById("winnerAvatarCanvas");
+        const winnerAvatarCtx = winnerAvatarCanvas.getContext("2d");
+        const winnerNameDisplay = document.getElementById("winnerNameDisplay");
+        const podium2 = document.getElementById("podium2");
+        const podium3 = document.getElementById("podium3");
+        const removeWinnerNextBtn = document.getElementById("removeWinnerNextBtn");
+        const keepWinnerNextBtn = document.getElementById("keepWinnerNextBtn");
+        const closeModalOnlyBtn = document.getElementById("closeModalOnlyBtn");
+        const winnersHistoryList = document.getElementById("winnersHistoryList");
+        const restoreWinnersBtn = document.getElementById("restoreWinnersBtn");
+        const toastBanner = document.getElementById("toastBanner");
+
+        // --- 5. HELPER FUNCTIONS ---
+        function showToast(msg) {
+            toastBanner.textContent = msg;
+            toastBanner.classList.remove("opacity-0");
+            toastBanner.classList.add("opacity-100");
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toastBanner.classList.remove("opacity-100");
+                toastBanner.classList.add("opacity-0");
+            }, 2400);
+        }
+
+        function parseNamesFromInput() {
+            return namesInput.value
+                .split(/\r?\n/)
+                .map(name => name.trim())
+                .filter(name => name.length > 0);
+        }
+
+        function buildRacers() {
+            const names = parseNamesFromInput();
+            rosterCountBadge.textContent = names.length;
+
+            state.racers = names.map((name, index) => {
+                const palette = RUNNER_PALETTES[index % RUNNER_PALETTES.length];
+                return {
+                    id: index,
+                    name,
+                    palette,
+                    progress: 0, // 0.0 (start) -> 1.0 (finish)
+                    baseSpeed: 0.92 + Math.random() * 0.16,
+                    currentMult: 1.0,
+                    eventTimer: 0.4 + Math.random() * 1.4,
+                    eventLabel: "",
+                    stridePhase: Math.random() * Math.PI * 2,
+                    finishedRank: null
+                };
+            });
+
+            state.elapsedSec = 0;
+            state.dustPuffs = [];
+            updateLiveLeadersUI();
+            updateControlsUI();
+        }
+
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const width = Math.max(0, Math.floor(rect.width));
+            const height = Math.max(0, Math.floor(rect.height));
+            if (width <= 0 || height <= 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            state.canvasWidth = width;
+            state.canvasHeight = height;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function roundRectPath(ctx, x, y, w, h, r) {
+            const safeW = Math.max(0, w);
+            const safeH = Math.max(0, h);
+            const radius = Math.max(0, Math.min(r, safeW / 2, safeH / 2));
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + safeW - radius, y);
+            ctx.arcTo(x + safeW, y, x + safeW, y + radius, radius);
+            ctx.lineTo(x + safeW, y + safeH - radius);
+            ctx.arcTo(x + safeW, y + safeH, x + safeW - radius, y + safeH, radius);
+            ctx.lineTo(x + radius, y + safeH);
+            ctx.arcTo(x, y + safeH, x, y + safeH - radius, radius);
+            ctx.lineTo(x, y + radius);
+            ctx.arcTo(x, y, x + radius, y, radius);
+            ctx.closePath();
+        }
+
+        // --- 6. RACE SIMULATION ENGINE ---
+        function updateSimulation(dt) {
+            if (state.status !== "RUNNING") return;
+
+            state.elapsedSec += dt;
+            const nominalSpeed = 1 / state.durationSec;
+
+            // Periodic running step sound
+            state.stepSoundCooldown -= dt;
+            if (state.stepSoundCooldown <= 0) {
+                sound.playFootstep();
+                state.stepSoundCooldown = 0.22 + Math.random() * 0.14;
+            }
+
+            // Compute current leader progress for rubber-banding tension
+            let maxProgress = 0;
+            for (const r of state.racers) {
+                if (r.progress > maxProgress) maxProgress = r.progress;
+            }
+
+            let finishedCount = state.racers.filter(r => r.finishedRank !== null).length;
+
+            state.racers.forEach(racer => {
+                if (racer.finishedRank !== null) {
+                    racer.stridePhase += dt * 4;
+                    return;
+                }
+
+                // Random Surge / Pause Event Timer
+                racer.eventTimer -= dt;
+                if (racer.eventTimer <= 0) {
+                    const roll = Math.random();
+                    const gapBehindLeader = maxProgress - racer.progress;
+
+                    if (roll < 0.24 || (gapBehindLeader > 0.14 && roll < 0.45)) {
+                        // Sprinting burst!
+                        racer.currentMult = 1.38 + Math.random() * 0.42;
+                        racer.eventTimer = 0.65 + Math.random() * 0.85;
+                        racer.eventLabel = BOOST_LABELS[Math.floor(Math.random() * BOOST_LABELS.length)];
+                        if (Math.random() < 0.25) sound.playSprintBoost();
+                    } else if (roll < 0.38 && racer.progress > 0.12 && racer.progress < 0.90) {
+                        // Brief slowdown!
+                        racer.currentMult = 0.42 + Math.random() * 0.25;
+                        racer.eventTimer = 0.55 + Math.random() * 0.65;
+                        racer.eventLabel = SLOW_LABELS[Math.floor(Math.random() * SLOW_LABELS.length)];
+                    } else {
+                        // Steady marathon stride
+                        racer.currentMult = 0.88 + Math.random() * 0.28;
+                        racer.eventTimer = 0.7 + Math.random() * 1.1;
+                        racer.eventLabel = "";
+                    }
+                }
+
+                // Final stretch excitement (last 12%)
+                let finalKick = 1.0;
+                if (racer.progress > 0.88) {
+                    finalKick = 0.96 + Math.random() * 0.18;
+                }
+
+                const step = nominalSpeed * racer.baseSpeed * racer.currentMult * finalKick * dt;
+                racer.progress += step;
+                racer.stridePhase += dt * (11 + racer.currentMult * 7);
+
+                // Spawn subtle running dust puffs
+                if (Math.random() < 0.16 && state.dustPuffs.length < 90) {
+                    state.dustPuffs.push({
+                        id: racer.id,
+                        progress: racer.progress,
+                        life: 1.0
+                    });
+                }
+
+                // Check Finish Line Crossing
+                if (racer.progress >= 1.0) {
+                    racer.progress = 1.0;
+                    finishedCount++;
+                    racer.finishedRank = finishedCount;
+                    racer.eventLabel = finishedCount === 1 ? "👑 WINNER!" : `#${finishedCount}`;
+
+                    if (finishedCount === 1) {
+                        triggerRaceVictory(racer);
+                    }
+                }
+            });
+
+            // Decay dust puffs
+            for (let i = state.dustPuffs.length - 1; i >= 0; i--) {
+                state.dustPuffs[i].life -= dt * 1.7;
+                if (state.dustPuffs[i].life <= 0) {
+                    state.dustPuffs.splice(i, 1);
+                }
+            }
+
+            updateLiveLeadersUI();
+        }
+
+        function triggerRaceVictory(champion) {
+            state.status = "FINISHED";
+            sound.playFanfare();
+            spawnConfettiBurst();
+
+            const sorted = getSortedRacers();
+            const second = sorted[1];
+            const third = sorted[2];
+
+            winnerNameDisplay.textContent = champion.name;
+            podium2.textContent = second ? `🥈 ${second.name}` : "🥈 —";
+            podium3.textContent = third ? `🥉 ${third.name}` : "🥉 —";
+            state.championRacer = champion;
+
+            state.pastWinners.unshift(champion.name);
+            renderWinnersHistory();
+            updateControlsUI();
+
+            setTimeout(() => {
+                winnerModal.classList.remove("hidden");
+            }, 650);
+        }
+
+        function renderWinnerShowcase(timestamp) {
+            if (winnerModal.classList.contains("hidden") || !state.championRacer) return;
+            const p = state.championRacer.palette;
+            const c = winnerAvatarCtx;
+            const W = winnerAvatarCanvas.width;
+            const H = winnerAvatarCanvas.height;
+
+            c.clearRect(0, 0, W, H);
+
+            // Sunburst rays behind champion
+            const t = (timestamp || 0) * 0.0015;
+            c.save();
+            c.translate(W / 2, H / 2 + 6);
+            c.rotate(t * 0.4);
+            c.fillStyle = "rgba(251, 191, 36, 0.25)";
+            for (let i = 0; i < 8; i++) {
+                c.rotate(Math.PI / 4);
+                c.beginPath();
+                c.moveTo(0, 0);
+                c.lineTo(-10, -60);
+                c.lineTo(10, -60);
+                c.closePath();
+                c.fill();
+            }
+            c.restore();
+
+            // Victory bounce & waving arms
+            const bounce = Math.abs(Math.sin(t * 4.5)) * 6;
+            const armWave = Math.sin(t * 7) * 0.28;
+
+            c.save();
+            c.translate(W / 2, H * 0.64 - bounce);
+            c.scale(2.5, 2.5);
+
+            // Ground shadow
+            c.fillStyle = "rgba(15, 23, 42, 0.18)";
+            c.beginPath();
+            c.ellipse(0, 12 + bounce / 2.5, 11, 3, 0, 0, Math.PI * 2);
+            c.fill();
+
+            // Left Leg & Sneaker
+            c.strokeStyle = p.skin;
+            c.lineWidth = 3.6;
+            c.lineCap = "round";
+            c.beginPath();
+            c.moveTo(-2.2, 3);
+            c.lineTo(-3, 9.5);
+            c.stroke();
+            c.fillStyle = "#FFFFFF";
+            c.strokeStyle = p.jersey;
+            c.lineWidth = 1;
+            c.beginPath();
+            c.ellipse(-3.5, 10.5, 3.6, 1.8, 0, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+
+            // Right Leg & Sneaker
+            c.strokeStyle = p.skin;
+            c.lineWidth = 3.6;
+            c.beginPath();
+            c.moveTo(2.2, 3);
+            c.lineTo(3, 9.5);
+            c.stroke();
+            c.fillStyle = "#FFFFFF";
+            c.strokeStyle = p.jersey;
+            c.lineWidth = 1;
+            c.beginPath();
+            c.ellipse(3.5, 10.5, 3.6, 1.8, 0, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+
+            // Left Cheering Raised Arm
+            c.save();
+            c.translate(-4.5, -5.5);
+            c.rotate(-2.35 + armWave);
+            c.strokeStyle = p.skin;
+            c.lineWidth = 3.3;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(5, 3);
+            c.lineTo(9, 1);
+            c.stroke();
+            c.restore();
+
+            // Right Cheering Raised Arm
+            c.save();
+            c.translate(4.5, -5.5);
+            c.rotate(-0.8 - armWave);
+            c.strokeStyle = p.skin;
+            c.lineWidth = 3.3;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(5, -3);
+            c.lineTo(9, -1);
+            c.stroke();
+            c.restore();
+
+            // Jersey Body
+            c.fillStyle = p.jersey;
+            roundRectPath(c, -5, -7, 10, 10, 3.5);
+            c.fill();
+            c.lineWidth = 1.2;
+            c.strokeStyle = "#0F172A";
+            c.stroke();
+
+            // Racing Stripe
+            c.fillStyle = "rgba(255,255,255,0.8)";
+            c.fillRect(-4.2, -3, 8.4, 2);
+
+            // Shorts
+            c.fillStyle = p.shorts;
+            roundRectPath(c, -4.6, 1.5, 9.2, 4, 2);
+            c.fill();
+
+            // Head
+            c.fillStyle = p.skin;
+            c.beginPath();
+            c.arc(0, -12.5, 5.4, 0, Math.PI * 2);
+            c.fill();
+            c.lineWidth = 1.2;
+            c.strokeStyle = "#0F172A";
+            c.stroke();
+
+            // Hair & Sweatband
+            c.fillStyle = p.hair;
+            c.beginPath();
+            c.arc(0, -13.3, 5.5, Math.PI * 0.95, Math.PI * 2.05);
+            c.fill();
+            c.strokeStyle = p.jersey;
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(-4.8, -13.5);
+            c.lineTo(4.8, -13.5);
+            c.stroke();
+
+            // Happy Eyes & Big Victory Smile
+            c.fillStyle = "#0F172A";
+            c.beginPath();
+            c.arc(-2, -12.2, 0.9, 0, Math.PI * 2);
+            c.arc(2, -12.2, 0.9, 0, Math.PI * 2);
+            c.fill();
+
+            c.strokeStyle = "#0F172A";
+            c.lineWidth = 1.1;
+            c.beginPath();
+            c.arc(0, -10.8, 2.1, 0.15 * Math.PI, 0.85 * Math.PI);
+            c.stroke();
+
+            // Golden Winner Crown on Top!
+            c.fillStyle = "#FACC15";
+            c.strokeStyle = "#B45309";
+            c.lineWidth = 0.9;
+            c.beginPath();
+            c.moveTo(-4, -18.2);
+            c.lineTo(-4.5, -22.2);
+            c.lineTo(-1.8, -20.2);
+            c.lineTo(0, -23.2);
+            c.lineTo(1.8, -20.2);
+            c.lineTo(4.5, -22.2);
+            c.lineTo(4, -18.2);
+            c.closePath();
+            c.fill();
+            c.stroke();
+
+            c.restore();
+        }
+
+        function getSortedRacers() {
+            return [...state.racers].sort((a, b) => {
+                if (a.finishedRank !== null && b.finishedRank !== null) {
+                    return a.finishedRank - b.finishedRank;
+                }
+                if (a.finishedRank !== null) return -1;
+                if (b.finishedRank !== null) return 1;
+                return b.progress - a.progress;
+            });
+        }
+
+        function updateLiveLeadersUI() {
+            const sorted = getSortedRacers();
+            leader1.textContent = sorted[0] ? `🥇 ${sorted[0].name}` : "🥇 —";
+            leader2.textContent = sorted[1] ? `🥈 ${sorted[1].name}` : "🥈 —";
+            leader3.textContent = sorted[2] ? `🥉 ${sorted[2].name}` : "🥉 —";
+        }
+
+        // --- 7. CONFETTI PARTICLE SYSTEM ---
+        function spawnConfettiBurst() {
+            const colors = ["#FACC15", "#F43F5E", "#38BDF8", "#34D399", "#A855F7", "#FB923C"];
+            state.confetti = [];
+            for (let i = 0; i < 140; i++) {
+                state.confetti.push({
+                    x: state.canvasWidth * (0.2 + Math.random() * 0.6),
+                    y: state.canvasHeight * 0.35,
+                    vx: (Math.random() - 0.5) * 520,
+                    vy: -180 - Math.random() * 340,
+                    size: 5 + Math.random() * 6,
+                    color: colors[i % colors.length],
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 10
+                });
+            }
+        }
+
+        function updateAndDrawConfetti(dt) {
+            for (let i = state.confetti.length - 1; i >= 0; i--) {
+                const c = state.confetti[i];
+                c.vy += 620 * dt;
+                c.x += c.vx * dt;
+                c.y += c.vy * dt;
+                c.rot += c.vrot * dt;
+
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.rot);
+                ctx.fillStyle = c.color;
+                ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+                ctx.restore();
+
+                if (c.y > state.canvasHeight + 30) {
+                    state.confetti.splice(i, 1);
+                }
+            }
+        }
+
+        // --- 8. COMPACT SINGLE-SCREEN TRACK RENDERER ---
+        function renderTrack(dt) {
+            const W = state.canvasWidth;
+            const H = state.canvasHeight;
+            if (!W || !H || W <= 0 || H <= 0) return;
+
+            ctx.clearRect(0, 0, W, H);
+
+            const count = state.racers.length;
+            if (count === 0) return;
+
+            // Track Layout Bounds (Single unified compact field)
+            const sidePad = Math.max(8, Math.min(24, W * 0.02));
+            const fieldTop = 44;
+            const fieldBottom = Math.max(fieldTop + 80, H - 14);
+            const fieldHeight = Math.max(80, fieldBottom - fieldTop);
+            const fieldWidth = Math.max(120, W - sidePad * 2);
+
+            // Start & Finish Line X Coordinates (Leave room on left for name tags)
+            const longestNameChars = state.racers.reduce((max, r) => Math.max(max, r.name.length), 6);
+            const nameTagSpace = Math.min(145, Math.max(82, longestNameChars * 7.2 + 28));
+            const leftStartX = sidePad + nameTagSpace;
+            const rightFinishX = Math.max(leftStartX + 40, sidePad + fieldWidth - 36);
+            const trackWidth = Math.max(40, rightFinishX - leftStartX);
+
+            // 1. Vibrant Olympic Athletic Running Track Field Background
+            const trackGrad = ctx.createLinearGradient(0, fieldTop, 0, fieldTop + fieldHeight);
+            trackGrad.addColorStop(0, "#E05A47");
+            trackGrad.addColorStop(0.5, "#D94E3B");
+            trackGrad.addColorStop(1, "#C2412D");
+
+            ctx.save();
+            roundRectPath(ctx, sidePad, fieldTop, fieldWidth, fieldHeight, 20);
+            ctx.fillStyle = trackGrad;
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "#10B981";
+            ctx.stroke();
+            ctx.clip();
+
+            // Subtle stadium track texture lines
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+            ctx.lineWidth = 1.5;
+            for (let ty = fieldTop + 26; ty < fieldTop + fieldHeight; ty += 28) {
+                ctx.beginPath();
+                ctx.moveTo(sidePad, ty);
+                ctx.lineTo(sidePad + fieldWidth, ty);
+                ctx.stroke();
+            }
+
+            // 2. Distance Marker Lines (25%, 50%, 75%)
+            [0.25, 0.5, 0.75].forEach(pct => {
+                const mx = leftStartX + trackWidth * pct;
+                ctx.save();
+                ctx.setLineDash([6, 6]);
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(mx, fieldTop + 8);
+                ctx.lineTo(mx, fieldTop + fieldHeight - 8);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+                ctx.font = "bold 10px Inter, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(`${Math.round(pct * 100)}%`, mx, fieldTop + 18);
+            });
+
+            // 3. Start Line
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(leftStartX, fieldTop);
+            ctx.lineTo(leftStartX, fieldTop + fieldHeight);
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+            roundRectPath(ctx, leftStartX - 24, fieldTop + 6, 48, 18, 9);
+            ctx.fill();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 10px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("START", leftStartX, fieldTop + 18);
+
+            // 4. Checkered Finish Line
+            const checkSize = 8;
+            const cols = 2;
+            const rows = Math.ceil(fieldHeight / checkSize);
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? "#FFFFFF" : "#0F172A";
+                    ctx.fillRect(
+                        rightFinishX + c * checkSize,
+                        fieldTop + r * checkSize,
+                        checkSize,
+                        checkSize
+                    );
+                }
+            }
+
+            ctx.fillStyle = "#EF4444";
+            roundRectPath(ctx, rightFinishX - 20, fieldTop + 6, 56, 18, 9);
+            ctx.fill();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 10px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("FINISH", rightFinishX + 8, fieldTop + 18);
+
+            // 5. Compute Dynamic Vertical Spacing & Render Runners
+            const innerTop = fieldTop + 34;
+            const innerBottom = fieldTop + fieldHeight - 24;
+            const usableH = Math.max(60, innerBottom - innerTop);
+            const laneStep = count === 1 ? 0 : usableH / (count - 1);
+
+            const runnerScale = count <= 12 ? 1.12 : count <= 25 ? 0.92 : count <= 40 ? 0.76 : 0.62;
+            const fontSize = count <= 15 ? 13 : count <= 30 ? 11.5 : count <= 45 ? 10.5 : 9.5;
+
+            const getRacerPos = (racer, idx) => {
+                const staggerX = count > 22 ? (idx % 2 === 0 ? -6 : 6) : 0;
+                const x = leftStartX + racer.progress * trackWidth + staggerX;
+                const y = count === 1
+                    ? fieldTop + fieldHeight * 0.5
+                    : innerTop + idx * laneStep;
+                return { x, y };
+            };
+
+            // Draw white track lane divider lines when <= 30 students
+            if (count <= 30) {
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+                ctx.lineWidth = 1.2;
+                state.racers.forEach((_, idx) => {
+                    const y = count === 1 ? fieldTop + fieldHeight * 0.5 : innerTop + idx * laneStep;
+                    ctx.beginPath();
+                    ctx.moveTo(leftStartX, y + 11 * runnerScale);
+                    ctx.lineTo(rightFinishX, y + 11 * runnerScale);
+                    ctx.stroke();
+                });
+            }
+
+            // Draw running dust puffs behind sprinting athletes
+            state.dustPuffs.forEach(dp => {
+                const racer = state.racers[dp.id];
+                if (!racer) return;
+                const pos = getRacerPos({ progress: dp.progress }, dp.id);
+                ctx.save();
+                ctx.fillStyle = `rgba(255, 248, 235, ${dp.life * 0.45})`;
+                ctx.beginPath();
+                ctx.arc(
+                    pos.x - 10 * runnerScale - (1 - dp.life) * 12,
+                    pos.y + 9 * runnerScale - (1 - dp.life) * 4,
+                    (1 - dp.life) * 6 + 2 * runnerScale,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Draw each student runner from top to bottom
+            state.racers.forEach((racer, idx) => {
+                const { x, y } = getRacerPos(racer, idx);
+                const bounceY = state.status === "RUNNING" ? -Math.abs(Math.sin(racer.stridePhase)) * (3.2 * runnerScale) : 0;
+                const lean = state.status === "RUNNING" ? 0.16 + Math.cos(racer.stridePhase * 2) * 0.04 : 0.04;
+                drawRunnerAndTag(ctx, racer, x, y + bounceY, runnerScale, fontSize, lean);
+            });
+
+            ctx.restore(); // End track clip
+
+            // 6. Confetti overlay on top of everything
+            updateAndDrawConfetti(dt);
+        }
+
+        function drawRunnerAndTag(ctx, racer, x, y, scale, fontSize, lean) {
+            const p = racer.palette;
+            ctx.save();
+            ctx.translate(x, y);
+
+            // 1. High-Contrast Name Pill Floating Directly Behind Runner
+            ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+            const textMetrics = ctx.measureText(racer.name);
+            const padX = 8 * Math.max(0.85, scale);
+            const pillW = textMetrics.width + padX * 2;
+            const pillH = fontSize + 7;
+            const pillX = -pillW - 15 * scale;
+            const pillY = -pillH / 2;
+
+            ctx.fillStyle = "rgba(15, 23, 42, 0.3)";
+            roundRectPath(ctx, pillX + 1, pillY + 2, pillW, pillH, pillH / 2);
+            ctx.fill();
+
+            ctx.fillStyle = p.badgeBg;
+            roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = p.border;
+            ctx.stroke();
+
+            ctx.fillStyle = p.badgeText;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(racer.name, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+            // 2. Event Bubble
+            if (racer.eventLabel && state.status === "RUNNING") {
+                ctx.save();
+                ctx.font = `800 ${Math.max(9, fontSize - 1.5)}px Inter, sans-serif`;
+                const evW = ctx.measureText(racer.eventLabel).width + 12;
+                const evH = 16;
+                const evX = -evW / 2;
+                const evY = -28 * scale - evH;
+
+                ctx.fillStyle = racer.currentMult > 1 ? "#FEF08A" : "#E0F2FE";
+                roundRectPath(ctx, evX, evY, evW, evH, 8);
+                ctx.fill();
+                ctx.strokeStyle = racer.currentMult > 1 ? "#EAB308" : "#0284C7";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.fillStyle = "#0F172A";
+                ctx.fillText(racer.eventLabel, 0, evY + evH / 2);
+                ctx.restore();
+            }
+
+            // 3. Human Sprinter Character (Facing Right ->)
+            ctx.save();
+            ctx.scale(scale, scale);
+
+            // Ground shadow
+            ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+            ctx.beginPath();
+            ctx.ellipse(0, 12, 11, 3.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const swing = state.status === "RUNNING" ? Math.sin(racer.stridePhase) : 0.25;
+
+            // Back Arm
+            ctx.save();
+            ctx.translate(0, -4);
+            ctx.rotate(-swing * 0.85);
+            ctx.strokeStyle = p.skin;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(3, 5);
+            ctx.lineTo(7, 4);
+            ctx.stroke();
+            ctx.restore();
+
+            // Back Leg + Sneaker
+            ctx.save();
+            ctx.translate(0, 3);
+            ctx.rotate(-swing * 0.9);
+            ctx.strokeStyle = p.skin;
+            ctx.lineWidth = 3.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-1, 5);
+            ctx.lineTo(-5, 8);
+            ctx.stroke();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.ellipse(-4, 9, 3.5, 1.8, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Forward-leaning Torso
+            ctx.save();
+            ctx.rotate(lean);
+
+            // Jersey Body
+            ctx.fillStyle = p.jersey;
+            roundRectPath(ctx, -4.5, -7, 9, 10, 3.5);
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "#0F172A";
+            ctx.stroke();
+
+            // Racing Stripe
+            ctx.fillStyle = "rgba(255,255,255,0.75)";
+            ctx.fillRect(-3.8, -3, 7.6, 2);
+
+            // Shorts
+            ctx.fillStyle = p.shorts;
+            roundRectPath(ctx, -4.2, 1.5, 8.4, 4, 2);
+            ctx.fill();
+
+            // Head
+            ctx.fillStyle = p.skin;
+            ctx.beginPath();
+            ctx.arc(1.5, -12, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "#0F172A";
+            ctx.stroke();
+
+            // Hair & Sweatband
+            ctx.fillStyle = p.hair;
+            ctx.beginPath();
+            ctx.arc(0.8, -13, 5.3, Math.PI * 0.85, Math.PI * 2.05);
+            ctx.fill();
+            ctx.strokeStyle = p.jersey;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-3.5, -13.5);
+            ctx.lineTo(6.3, -13);
+            ctx.stroke();
+
+            // Eye
+            ctx.fillStyle = "#0F172A";
+            ctx.beginPath();
+            ctx.arc(4.2, -11.8, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // Front Leg + Sneaker
+            ctx.save();
+            ctx.translate(1, 3);
+            ctx.rotate(swing * 0.95);
+            ctx.strokeStyle = p.skin;
+            ctx.lineWidth = 3.8;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(4, 4);
+            ctx.lineTo(2, 8.5);
+            ctx.stroke();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.strokeStyle = p.jersey;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(3.5, 9, 3.8, 1.9, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Front Pumping Arm
+            ctx.save();
+            ctx.translate(1, -4);
+            ctx.rotate(swing * 0.9);
+            ctx.strokeStyle = p.skin;
+            ctx.lineWidth = 3.4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(2, 4.5);
+            ctx.lineTo(6.5, 3.5);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        // --- 9. MAIN ANIMATION LOOP ---
+        function mainLoop(timestamp) {
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - state.lastFrameTime) / 1000);
+            state.lastFrameTime = timestamp;
+
+            updateSimulation(dt);
+            renderTrack(dt);
+            renderWinnerShowcase(timestamp);
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        // --- 10. UI & EVENT HANDLERS ---
+        function updateControlsUI() {
+            if (state.status === "IDLE") {
+                startBtnIcon.textContent = "🏁";
+                startBtnText.textContent = "START RACE";
+                startPauseBtn.className = "btn-arcade bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base px-4 sm:px-6 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer";
+                statusText.textContent = `Ready! ${state.racers.length} runners lined up at the start`;
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                namesInput.disabled = false;
+            } else if (state.status === "RUNNING") {
+                startBtnIcon.textContent = "⏸️";
+                startBtnText.textContent = "PAUSE";
+                startPauseBtn.className = "btn-arcade bg-amber-500 hover:bg-amber-600 text-white font-display font-bold text-sm sm:text-base px-4 sm:px-6 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer";
+                statusText.textContent = "And they're off! Sprinting toward the finish line...";
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping";
+                namesInput.disabled = true;
+            } else if (state.status === "PAUSED") {
+                startBtnIcon.textContent = "▶️";
+                startBtnText.textContent = "RESUME";
+                startPauseBtn.className = "btn-arcade bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-sm sm:text-base px-4 sm:px-6 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer";
+                statusText.textContent = "Race paused. Click Resume to continue!";
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-sky-500";
+            } else if (state.status === "FINISHED") {
+                startBtnIcon.textContent = "🔄";
+                startBtnText.textContent = "NEW RACE";
+                startPauseBtn.className = "btn-arcade bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base px-4 sm:px-6 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer";
+                const champ = getSortedRacers()[0];
+                statusText.textContent = champ ? `🏆 Champion: ${champ.name}!` : "Race finished!";
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+                namesInput.disabled = false;
+            }
+        }
+
+        function renderWinnersHistory() {
+            if (state.pastWinners.length === 0) {
+                winnersHistoryList.innerHTML = `<span class="text-slate-400 italic">No winners yet</span>`;
+            } else {
+                winnersHistoryList.innerHTML = state.pastWinners
+                    .map((w, i) => `<span class="bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full font-semibold">#${state.pastWinners.length - i} ${w}</span>`)
+                    .join("");
+            }
+
+            if (state.removedNamesBackup.length > 0) {
+                restoreWinnersBtn.classList.remove("hidden");
+            } else {
+                restoreWinnersBtn.classList.add("hidden");
+            }
+        }
+
+        startPauseBtn.addEventListener("click", () => {
+            sound.init();
+            if (state.racers.length < 2) {
+                showToast("⚠️ Please enter at least 2 student names!");
+                return;
+            }
+
+            if (state.status === "IDLE") {
+                state.durationSec = Number(durationSelect.value) || 18;
+                state.status = "RUNNING";
+                sound.playWhistle();
+                // Auto-collapse roster on mobile so the track fills the screen
+                if (window.innerWidth < 768) {
+                    rosterSidebar.classList.add("hidden");
+                    setTimeout(resizeCanvas, 50);
+                }
+            } else if (state.status === "RUNNING") {
+                state.status = "PAUSED";
+            } else if (state.status === "PAUSED") {
+                state.status = "RUNNING";
+            } else if (state.status === "FINISHED") {
+                winnerModal.classList.add("hidden");
+                buildRacers();
+                state.status = "RUNNING";
+                sound.playWhistle();
+            }
+            updateControlsUI();
+        });
+
+        resetBtn.addEventListener("click", () => {
+            winnerModal.classList.add("hidden");
+            state.status = "IDLE";
+            state.confetti = [];
+            buildRacers();
+            showToast("Track reset! Runners ready.");
+        });
+
+        durationSelect.addEventListener("change", () => {
+            state.durationSec = Number(durationSelect.value) || 18;
+            showToast(`Race duration set to ${state.durationSec}s`);
+        });
+
+        soundToggleBtn.addEventListener("click", () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundToggleBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
+            if (state.soundEnabled) sound.init();
+            showToast(state.soundEnabled ? "Sound effects ON" : "Sound effects MUTED");
+        });
+
+        namesInput.addEventListener("input", () => {
+            if (state.status === "IDLE" || state.status === "FINISHED") {
+                state.status = "IDLE";
+                buildRacers();
+            }
+        });
+
+        // Sidebar Toggles
+        toggleRosterBtn.addEventListener("click", () => {
+            rosterSidebar.classList.toggle("hidden");
+            setTimeout(resizeCanvas, 50);
+        });
+
+        closeSidebarBtn.addEventListener("click", () => {
+            rosterSidebar.classList.add("hidden");
+            setTimeout(resizeCanvas, 50);
+        });
+
+        // Quick Roster Utilities
+        document.getElementById("shuffleNamesBtn").addEventListener("click", () => {
+            if (state.status === "RUNNING") return;
+            const list = parseNamesFromInput();
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+            namesInput.value = list.join("\n");
+            state.status = "IDLE";
+            buildRacers();
+            showToast("🔀 Shuffled lane positions!");
+        });
+
+        document.getElementById("sample20Btn").addEventListener("click", () => {
+            if (state.status === "RUNNING") return;
+            namesInput.value = [
+                "Liam Carter", "Emma Watson", "Noah Cruz", "Olivia Reyes", "Ava Mendoza",
+                "Sophia Lim", "Lucas Tan", "Mason Garcia", "Isabella Santos", "Ethan Morales",
+                "Mia Fernandez", "Harper Dela Cruz", "Evelyn Navarro", "James Villanueva", "Benjamin Ramos",
+                "Amelia Aquino", "Elijah Bautista", "Charlotte Torres", "William Flores", "Scarlett Gonzales"
+            ].join("\n");
+            state.status = "IDLE";
+            buildRacers();
+            showToast("Loaded 20 demo students");
+        });
+
+        document.getElementById("sample40Btn").addEventListener("click", () => {
+            if (state.status === "RUNNING") return;
+            const list = [];
+            for (let i = 1; i <= 40; i++) {
+                list.push(`Student #${String(i).padStart(2, "0")}`);
+            }
+            namesInput.value = list.join("\n");
+            state.status = "IDLE";
+            buildRacers();
+            showToast("Loaded 40 runners into the single track!");
+        });
+
+        document.getElementById("clearNamesBtn").addEventListener("click", () => {
+            if (state.status === "RUNNING") return;
+            namesInput.value = "";
+            state.status = "IDLE";
+            buildRacers();
+        });
+
+        // Winner Modal Actions
+        removeWinnerNextBtn.addEventListener("click", () => {
+            const champ = getSortedRacers()[0];
+            if (champ) {
+                const remaining = parseNamesFromInput().filter(n => n.toLowerCase() !== champ.name.toLowerCase());
+                state.removedNamesBackup.push(champ.name);
+                namesInput.value = remaining.join("\n");
+                renderWinnersHistory();
+                showToast(`Removed ${champ.name} from next round`);
+            }
+            winnerModal.classList.add("hidden");
+            state.status = "IDLE";
+            state.confetti = [];
+            buildRacers();
+        });
+
+        keepWinnerNextBtn.addEventListener("click", () => {
+            winnerModal.classList.add("hidden");
+            state.status = "IDLE";
+            state.confetti = [];
+            buildRacers();
+            showToast("All runners back at the starting line!");
+        });
+
+        closeModalOnlyBtn.addEventListener("click", () => {
+            winnerModal.classList.add("hidden");
+        });
+
+        restoreWinnersBtn.addEventListener("click", () => {
+            if (state.status === "RUNNING") return;
+            const current = parseNamesFromInput();
+            const merged = [...current, ...state.removedNamesBackup];
+            state.removedNamesBackup = [];
+            namesInput.value = merged.join("\n");
+            state.status = "IDLE";
+            renderWinnersHistory();
+            buildRacers();
+            showToast("Restored all removed students!");
+        });
+
+        // Keyboard Shortcut: Spacebar to Start/Pause when not typing in textarea
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space" && document.activeElement !== namesInput) {
+                e.preventDefault();
+                startPauseBtn.click();
+            }
+        });
+
+        window.addEventListener("resize", resizeCanvas);
+
+        window.onload = function () {
+            buildRacers();
+            resizeCanvas();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
